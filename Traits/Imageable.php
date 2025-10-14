@@ -48,8 +48,8 @@ trait Imageable
      */
     public function deleteImage(string $attribute)
     {
-        Storage::disk($this->disk)->delete($this->{$attribute});
-        Storage::disk($this->disk)->delete($this->getResizedPath($this->{$attribute}));
+        Storage::delete($this->{$attribute});
+        Storage::delete($this->getResizedPath($this->{$attribute}));
 
         $this->attributes[$attribute] = null;
     }
@@ -78,8 +78,8 @@ trait Imageable
         $this->createResizedImage(image: $image, entityType: $entityType, filename: $filename);
 
         if ($this->{$attribute}) {
-            Storage::disk($this->disk)->delete($this->{$attribute});
-            Storage::disk($this->disk)->delete($this->getResizedPath(path: $this->{$attribute}));
+            Storage::delete($this->{$attribute});
+            Storage::delete($this->getResizedPath(path: $this->{$attribute}));
         }
 
         $publicDestinationPath = Str::replaceFirst('public/', '', 'public/'.$entityType);
@@ -101,7 +101,7 @@ trait Imageable
 
         if ($value) {
             $originalExtension = pathinfo(parse_url($value, PHP_URL_PATH), PATHINFO_EXTENSION);
-            $newFileName = md5(time() . uniqid()) . $originalExtension;
+            $newFileName = md5(time() . uniqid()) . '.' . $originalExtension;
 
             $contents = @file_get_contents($value);
 
@@ -109,15 +109,19 @@ trait Imageable
                 return null;
             }
 
-            $path = 'public/' . $entityType . '/' . $newFileName;
-            $result = Storage::disk($this->disk)->put($path, $contents);
+            $path = $entityType . '/' . $newFileName;
+            $result = Storage::put($path, $contents);
 
             $imageForResize = @ImageManagerStatic::make($value);
             $fileNameForResize = str_replace($originalExtension, '', $newFileName);
             $this->createResizedImage(image: $imageForResize, entityType: $entityType, filename: $fileNameForResize);
+
+            if ($result) {
+                $this->deleteImage(attribute: $attribute);
+            }
         }
 
-        $this->attributes[$attribute] =$result ? $path : null;
+        $this->attributes[$attribute] = $result ? $path : null;
     }
 
     /**
@@ -231,8 +235,8 @@ trait Imageable
 
             if ($deleteImages->isNotEmpty()) {
                 foreach ($deleteImages as $deleteImage) {
-                    Storage::disk($this->disk)->delete($deleteImage->path);
-                    Storage::disk($this->disk)->delete($this->getResizedPath($deleteImage->path));
+                    Storage::delete($deleteImage->path);
+                    Storage::delete($this->getResizedPath($deleteImage->path));
                     $deleteImage->delete();
                 }
             }
@@ -242,8 +246,8 @@ trait Imageable
 
         if (!$images) {
             foreach ($entity->images as $deleteImage) {
-                Storage::disk($this->disk)->delete($deleteImage->path);
-                Storage::disk($this->disk)->delete($this->getResizedPath($deleteImage->path));
+                Storage::delete($deleteImage->path);
+                Storage::delete($this->getResizedPath($deleteImage->path));
                 $deleteImage->delete();
             }
         }
