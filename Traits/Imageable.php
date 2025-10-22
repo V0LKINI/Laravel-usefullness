@@ -48,8 +48,13 @@ trait Imageable
      */
     public function deleteImage(string $attribute)
     {
-        Storage::delete($this->{$attribute});
-        Storage::delete($this->getResizedPath($this->{$attribute}));
+        if (Storage::exists($this->{$attribute})) {
+            Storage::delete($this->{$attribute});
+        }
+
+        if (Storage::exists($this->getResizedPath($this->{$attribute}))) {
+            Storage::delete($this->getResizedPath($this->{$attribute}));
+        }
 
         $this->attributes[$attribute] = null;
     }
@@ -116,7 +121,7 @@ trait Imageable
             $fileNameForResize = str_replace($originalExtension, '', $newFileName);
             $this->createResizedImage(image: $imageForResize, entityType: $entityType, filename: $fileNameForResize);
 
-            if ($result) {
+            if ($result && $this->{$attribute}) {
                 $this->deleteImage(attribute: $attribute);
             }
         }
