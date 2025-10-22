@@ -27,7 +27,7 @@ trait Imageable
 
     protected function setImage($attribute, $entityType, $value)
     {
-        if ($value == null && $this->{$attribute}) {
+        if ($value === null && $this->{$attribute}) {
             $this->deleteImage(attribute: $attribute);
         } else if (Str::startsWith($value, 'data:image')) {
             $this->saveBase64Image(attribute: $attribute, value: $value, entityType: $entityType);
@@ -35,6 +35,8 @@ trait Imageable
             $this->saveRemoteImage(attribute: $attribute, value: $value, entityType: $entityType);
         } else if ($value instanceof UploadedFile) {
             $this->saveUploadedImage(attribute: $attribute, value: $value, entityType: $entityType);
+        } else {
+            $this->attributes[$attribute] = $value;
         }
     }
 
